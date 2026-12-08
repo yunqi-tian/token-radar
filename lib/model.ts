@@ -144,7 +144,20 @@ export interface LiveRow {
   change_7d: number | null;
 }
 
-/** Everything the dashboard needs: the board, the live set, and the model it runs. */
+/** One category's share of the board: its rows, its TVL, its strongest row and its fastest mover. */
+export interface CategoryRow {
+  category: string;
+  rows: number;
+  tvl_usd: number;
+  top_slug: string;
+  top_name: string;
+  top_implied_value_usd: number;
+  fastest_slug: string;
+  fastest_name: string;
+  fastest_growth_pct: number | null;
+}
+
+/** Everything the dashboard needs: the board, the live set, the categories, and the model it runs. */
 export interface RadarData {
   as_of: string;
   source: string;
@@ -157,6 +170,7 @@ export interface RadarData {
   live_size: number;
   rows: RadarRow[];
   live: LiveRow[];
+  categories: CategoryRow[];
 }
 
 /** Why the snapshot is not one this model can score. */
@@ -419,6 +433,38 @@ export function liveRows(snapshot: Snapshot): LiveRow[] {
     }));
 }
 
+/** The board grouped by category: rows, TVL, the strongest row and the fastest mover of each. */
+export function categorySummary(board: BoardRow[]): CategoryRow[] {
+  const groups = new Map<string, BoardRow[]>();
+  for (const row of board) {
+    const key = row.category ?? 'Other';
+    const list = groups.get(key);
+    if (list === undefined) groups.set(key, [row]);
+    else list.push(row);
+  }
+  const out: CategoryRow[] = [];
+  for (const [category, list] of groups) {
+    const byValue = [...list].sort((a, b) => b.implied_value_usd - a.implied_value_usd);
+    const top = byValue[0]!;
+    const withGrowth = list.filter((r) => r.change_7d !== null);
+    const byGrowth = [...withGrowth].sort((a, b) => (b.change_7d ?? -Infinity) - (a.change_7d ?? -Infinity));
+    const fastest = byGrowth[0] ?? top;
+    out.push({
+      category,
+      rows: list.length,
+      tvl_usd: list.reduce((n, r) => n + r.tvl_usd, 0),
+      top_slug: top.slug,
+      top_name: top.name,
+      top_implied_value_usd: top.implied_value_usd,
+      fastest_slug: fastest.slug,
+      fastest_name: fastest.name,
+      fastest_growth_pct: fastest.change_7d,
+    });
+  }
+  out.sort((a, b) => b.tvl_usd - a.tvl_usd || (a.category < b.category ? -1 : a.category > b.category ? 1 : 0));
+  return out;
+}
+
 /** A board row's compact form for data.js, with the farm plan generated in the page. */
 export function radarRow(row: BoardRow): RadarRow {
   return {
@@ -443,6 +489,7 @@ export function radarRow(row: BoardRow): RadarRow {
 export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): { board: BoardRow[]; radar: RadarData } {
   const board = buildBoard(snapshot, model);
   const live = liveRows(snapshot);
+  const categories = categorySummary(board);
   const early = board.filter((r) => !snapshot.watchlist.includes(r.slug)).length;
   const radar: RadarData = {
     as_of: snapshot.as_of,
@@ -456,6 +503,7 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
     live_size: live.length,
     rows: board.map(radarRow),
     live,
+    categories,
   };
   return { board, radar };
 }

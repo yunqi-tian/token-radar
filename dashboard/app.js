@@ -336,6 +336,39 @@
     );
   }
 
+  function categorySection() {
+    var cats = DATA.categories || [];
+    if (cats.length === 0) return null;
+    var tbody = el('tbody');
+    cats.forEach(function (c) {
+      var growth = c.fastest_growth_pct === null ? 'n/a' : fmtPct(c.fastest_growth_pct);
+      var growthClass = c.fastest_growth_pct === null ? '' : c.fastest_growth_pct >= 0 ? 'pos' : 'neg';
+      var tr = el('tr', { onclick: function () { openDetail(c.top_slug); }, tabindex: '0',
+        onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(c.top_slug); } } },
+        el('td', null, el('div', { class: 'name' }, el('b', { text: c.category }), el('span', { class: 'sub', text: c.rows + (c.rows === 1 ? ' protocol' : ' protocols') }))),
+        el('td', { class: 'num', text: fmtUsd(c.tvl_usd) }),
+        el('td', null, el('div', { class: 'name' }, el('b', { text: c.top_name }), el('span', { class: 'sub', text: fmtUsd(c.top_implied_value_usd) + ' implied' }))),
+        el('td', null, el('div', { class: 'name' }, el('b', { text: c.fastest_name }), el('span', { class: 'sub ' + growthClass, text: growth + ' in 7 days' })))
+      );
+      tbody.appendChild(tr);
+    });
+    return el('section', { class: 'panel cats' },
+      el('h2', { text: 'Where the value sits, by category' }),
+      el('p', { class: 'sub', text: 'Each category\'s rows, TVL, strongest protocol and fastest mover. Select a row to open its strongest protocol.' }),
+      el('div', { class: 'table-wrap' },
+        el('table', null,
+          el('thead', null, el('tr', null,
+            el('th', { scope: 'col', text: 'Category' }),
+            el('th', { scope: 'col', text: 'TVL' }),
+            el('th', { scope: 'col', text: 'Strongest' }),
+            el('th', { scope: 'col', text: 'Fastest mover' })
+          )),
+          tbody
+        )
+      )
+    );
+  }
+
   function modelPanel() {
     var m = DATA.model;
     return el('section', { class: 'panel model' },
@@ -422,7 +455,11 @@
     shell.appendChild(hero());
     shell.appendChild(controls());
     shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());
-    if (state.tab === 'pre-token') shell.appendChild(modelPanel());
+    if (state.tab === 'pre-token') {
+      var cats = categorySection();
+      if (cats) shell.appendChild(cats);
+      shell.appendChild(modelPanel());
+    }
     shell.appendChild(foot());
     app.appendChild(shell);
     app.setAttribute('aria-busy', 'false');

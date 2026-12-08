@@ -25,6 +25,14 @@ implied = round(tvl_usd × 0.25
 
 TVL is the size of the prize, seven-day growth is its direction, age with no token is how long the launch has been waited for, and chain count is how wide its surface runs. One function scores every row; no protocol name is special-cased. Live-token protocols are set aside with their market caps shown — the board never mixes a market fact with a model estimate.
 
+## Reading the board
+
+The board ranks 200 pre-token protocols: the whole 40-protocol watchlist (every protocol with at least $50M of TVL and no token on record) plus the 160 strongest pre-token protocols below that floor, by TVL. Rank 1 is the largest implied value, and the bar beside each row is its value against the leader.
+
+Below the board, "Where the value sits, by category" groups the same 200 rows by what the protocols do: each category's row count, its combined TVL, its strongest protocol and its fastest mover over the last seven days. Risk Curators hold the most value in this snapshot, and the fastest mover is the category's sharpest recent riser — read it as momentum, not as a promise.
+
+Every row opens a detail view: the model's four multipliers for that protocol, the page's own recomputation of the implied value (which must match `board.json`), and a six-step farm plan with a cost and a time for each step. The plan is derived from the protocol's own record — its category, its chains, its TVL and its age — so a lending protocol gets a supply step, a DEX gets a liquidity step, and a vault gets a deposit step, each sized to the protocol and priced for its chain.
+
 ## The dashboard
 
 `dashboard/` is a static page with no network: a sortable, filterable board, a detail view for every protocol (model breakdown plus farm plan), a live-token view, and the model stated in full. Open `out/dashboard/index.html` after a run.
